@@ -6,16 +6,15 @@ import com.einvoicing.invoice.domain.model.enums.InvoiceStatus;
 import com.einvoicing.invoice.domain.model.valueObject.Money;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import java.util.List;
 
 public class InvoiceTest {
 
     @Test
     void create_shouldCalculateTotal_andSetStatusReceived() {
-
         InvoiceLine line = new InvoiceLine(
                 "consulting",
                 10,
@@ -38,21 +37,15 @@ public class InvoiceTest {
     }
 
     @Test
-    void create_shouldReject_whenNoLines(){
-
+    void create_shouldReject_whenNoLines() {
         assertThatThrownBy(() -> Invoice.create("INV-1", "BE01", "BE02", List.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("invoice must have at least one line");
     }
 
     @Test
-    void markAsValidated_shouldWork_fromReceived(){
-        Invoice invoice = Invoice.create(
-                "INV-1",
-                "BE01",
-                "BE02",
-                List.of(new InvoiceLine("X", 1, Money.eur("10.00")))
-        );
+    void markAsValidated_shouldWork_fromReceived() {
+        Invoice invoice = sampleInvoice();
 
         invoice.markAsValidated();
 
@@ -60,52 +53,55 @@ public class InvoiceTest {
     }
 
     @Test
-    void markAsValidated_shouldReject_whenNotReceived(){
-        Invoice invoice = Invoice.create(
-                "INV-1",
-                "BE01",
-                "BE02",
-                List.of(new InvoiceLine("X", 1, Money.eur("10.00")))
-        );
+    void markAsValidated_shouldBeIdempotent_andIgnoreProgressedStates() {
+        Invoice invoice = sampleInvoice();
 
         invoice.markAsValidated();
+        invoice.markAsValidated(); // Duplicate event
+        assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.VALIDATED);
 
-        assertThatThrownBy(invoice::markAsValidated)
-        .isInstanceOf(InvalidInvoiceStateException.class);
-    }
-
-    @Test
-    void markAsApproved_shouldWork_fromWaitingApproval(){
-        Invoice invoice = Invoice.create(
-                "INV-1",
-                "BE01",
-                "BE02",
-                List.of(new InvoiceLine("X", 1, Money.eur("10.00")))
-        );
-
-        invoice.markAsValidated();
-        invoice.markAsWaitingApproval();
         invoice.markAsApproved();
-
+        invoice.markAsValidated(); // Out-of-order late event
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.APPROVED);
     }
 
     @Test
-    void markAsApproved_shouldReject_whenNotWaitingApproval(){
-        Invoice invoice = Invoice.create(
+    void markAsApproved_shouldWork_fromWaitingApproval_andDirectlyFromValidated() {
+        Invoice manualApprovalInvoice = sampleInvoice();
+        manualApprovalInvoice.markAsValidated();
+        manualApprovalInvoice.markAsWaitingApproval();
+        manualApprovalInvoice.markAsApproved();
+        assertThat(manualApprovalInvoice.getStatus()).isEqualTo(InvoiceStatus.APPROVED);
+
+        // Auto-approval flow (< 1000 EUR) slaat WAITING_APPROVAL over
+        Invoice autoApprovalInvoice = sampleInvoice();
+        autoApprovalInvoice.markAsValidated();
+        autoApprovalInvoice.markAsApproved();
+        assertThat(autoApprovalInvoice.getStatus()).isEqualTo(InvoiceStatus.APPROVED);
+    }
+
+    @Test
+    void markAsApproved_shouldBeIdempotent_andRejectWhenRejected() {
+        Invoice invoice = sampleInvoice();
+        invoice.markAsValidated();
+        invoice.markAsWaitingApproval();
+        invoice.markAsApproved();
+
+        invoice.markAsApproved(); // Duplicate event
+        assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.APPROVED);
+
+        Invoice rejectedInvoice = sampleInvoice();
+        rejectedInvoice.markAsRejected("Invalid VAT");
+        assertThatThrownBy(rejectedInvoice::markAsApproved)
+                .isInstanceOf(InvalidInvoiceStateException.class);
+    }
+
+    private Invoice sampleInvoice() {
+        return Invoice.create(
                 "INV-1",
                 "BE01",
                 "BE02",
                 List.of(new InvoiceLine("X", 1, Money.eur("10.00")))
         );
-
-        invoice.markAsValidated();
-        invoice.markAsWaitingApproval();
-        invoice.markAsApproved();
-
-        assertThatThrownBy(invoice::markAsApproved)
-                .isInstanceOf(InvalidInvoiceStateException.class);
     }
-
-
 }

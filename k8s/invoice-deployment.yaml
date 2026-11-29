@@ -22,7 +22,7 @@ spec:
             - containerPort: 8080
           env:
             - name: SPRING_DATASOURCE_URL
-              value: jdbc:postgresql://host.docker.internal:5432/eInvoice
+              value: jdbc:postgresql://host.docker.internal:5432/e_invoice
             - name: SPRING_DATASOURCE_USERNAME
               value: invoiceUser
             - name: SPRING_DATASOURCE_PASSWORD
