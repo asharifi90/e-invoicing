@@ -94,13 +94,6 @@ public class Invoice {
         );
     }
 
-    public void markAsValidated(){
-        if (this.status != InvoiceStatus.RECEIVED){
-            throw new InvalidInvoiceStateException("only RECEIVED invoices can be validated");
-        }
-        this.status = InvoiceStatus.VALIDATED;
-    }
-
     public void markAsRejected(String reason) {
         if (this.status == InvoiceStatus.REJECTED) {
             return; // Idempotent
@@ -110,20 +103,6 @@ public class Invoice {
         }
         this.status = InvoiceStatus.REJECTED;
         this.rejectionReason = reason;
-    }
-
-    public void markAsWaitingApproval(){
-        if (this.status != InvoiceStatus.VALIDATED){
-            throw new InvalidInvoiceStateException("only VALIDATED invoices can be waiting approval");
-        }
-        this.status = InvoiceStatus.WAITING_APPROVAL;
-    }
-
-    public void markAsApproved(){
-        if (this.status != InvoiceStatus.WAITING_APPROVAL){
-            throw new InvalidInvoiceStateException("only invoices waiting for approval can be approved");
-        }
-        this.status = InvoiceStatus.APPROVED;
     }
 
     public void markPaymentFailed(String reason) {
@@ -145,7 +124,31 @@ public class Invoice {
             throw new InvalidInvoiceStateException("Cannot mark PAID for a REJECTED invoice");
         }
         this.status = InvoiceStatus.PAID;
-        this.rejectionReason = null; // Clear any previous transient payment failure reason
+        this.rejectionReason = null;
+    }
+
+    public void markAsValidated() {
+        if (this.status != InvoiceStatus.RECEIVED) {
+            return;
+        }
+        this.status = InvoiceStatus.VALIDATED;
+    }
+
+    public void markAsWaitingApproval() {
+        if (this.status == InvoiceStatus.RECEIVED || this.status == InvoiceStatus.VALIDATED) {
+            this.status = InvoiceStatus.WAITING_APPROVAL;
+        }
+    }
+
+    public void markAsApproved() {
+        if (this.status == InvoiceStatus.REJECTED) {
+            throw new InvalidInvoiceStateException("Cannot mark APPROVED for a REJECTED invoice");
+        }
+        if (this.status == InvoiceStatus.RECEIVED
+                || this.status == InvoiceStatus.VALIDATED
+                || this.status == InvoiceStatus.WAITING_APPROVAL) {
+            this.status = InvoiceStatus.APPROVED;
+        }
     }
 
     public InvoiceId getId() {
