@@ -5,11 +5,13 @@ import com.einvoicing.invoice.domain.model.aggregate.Invoice;
 import com.einvoicing.invoice.domain.model.enums.InvoiceStatus;
 import com.einvoicing.invoice.domain.model.valueObject.InvoiceId;
 import com.einvoicing.invoice.domain.model.valueObject.Money;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,11 +19,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MarkPaymentFailedServiceTest {
@@ -29,8 +30,22 @@ class MarkPaymentFailedServiceTest {
     @Mock
     private InvoiceRepository invoiceRepository;
 
-    @InjectMocks
+    @Mock
+    private InvoiceMetricsRecorder metricsRecorder;
+
+    private final TransactionTemplate transactionTemplate = new TransactionTemplate() {
+        @Override
+        public <T> T execute(TransactionCallback<T> action) {
+            return action.doInTransaction(null);
+        }
+    };
+
     private MarkPaymentFailedService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new MarkPaymentFailedService(invoiceRepository, transactionTemplate, metricsRecorder);
+    }
 
     @Test
     void markPaymentFailed_shouldMarkFailedAndSave() {
@@ -38,24 +53,28 @@ class MarkPaymentFailedServiceTest {
         InvoiceId invoiceId = new InvoiceId(invoiceUuid);
         Invoice invoice = invoice(invoiceId, InvoiceStatus.APPROVED);
         when(invoiceRepository.findById(invoiceId)).thenReturn(Optional.of(invoice));
+        when(invoiceRepository.save(invoice)).thenReturn(invoice);
 
         service.markPaymentFailed(invoiceUuid, "provider down");
 
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.PAYMENT_FAILED);
+        assertThat(invoice.getRejectionReason()).isEqualTo("provider down");
         verify(invoiceRepository).save(invoice);
+        verify(metricsRecorder).recordE2eDuration(eq(invoice), any(Instant.class), eq("PAYMENT_FAILED"));
     }
 
     @Test
-    void markPaymentFailed_whenReasonNull_usesUnknown() {
+    void markPaymentFailed_whenAlreadyPaid_ignoresStaleFailure() {
         UUID invoiceUuid = UUID.randomUUID();
         InvoiceId invoiceId = new InvoiceId(invoiceUuid);
-        Invoice invoice = invoice(invoiceId, InvoiceStatus.APPROVED);
+        Invoice invoice = invoice(invoiceId, InvoiceStatus.PAID);
         when(invoiceRepository.findById(invoiceId)).thenReturn(Optional.of(invoice));
 
-        service.markPaymentFailed(invoiceUuid, null);
+        service.markPaymentFailed(invoiceUuid, "late failure event");
 
-        assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.PAYMENT_FAILED);
-        verify(invoiceRepository).save(invoice);
+        assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.PAID);
+        verify(invoiceRepository, never()).save(any());
+        verify(metricsRecorder).recordE2eDuration(isNull(), any(Instant.class), eq("PAYMENT_FAILED"));
     }
 
     @Test
@@ -68,7 +87,8 @@ class MarkPaymentFailedServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
 
         verify(invoiceRepository).findById(invoiceId);
-        org.mockito.Mockito.verifyNoMoreInteractions(invoiceRepository);
+        verifyNoMoreInteractions(invoiceRepository);
+        verifyNoInteractions(metricsRecorder);
     }
 
     private Invoice invoice(InvoiceId id, InvoiceStatus status) {

@@ -17,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class InvoiceApprovedListenerTest {
+class
+InvoiceApprovedListenerTest {
 
     @Mock
     private ProcessApprovedInvoiceService useCase;
