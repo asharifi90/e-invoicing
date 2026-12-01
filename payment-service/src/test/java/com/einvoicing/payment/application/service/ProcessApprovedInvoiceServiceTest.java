@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -39,13 +40,17 @@ class ProcessApprovedInvoiceServiceTest {
     @Mock
     private PaymentMetrics paymentMetrics;
 
+    @Mock
+    private TransactionTemplate transactionTemplate;
+
     @BeforeEach
     void setUp() {
         service = new ProcessApprovedInvoiceService(
                 outboxWriter,
                 resilientPaymentGateway,
                 idempotencyStore,
-                paymentMetrics
+                paymentMetrics,
+                transactionTemplate
         );
     }
 

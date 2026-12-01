@@ -1,8 +1,8 @@
 package com.einvoicing.payment.application.service;
 
 import com.einvoicing.payment.application.port.in.ProcessApprovedInvoiceUseCase;
-import com.einvoicing.payment.application.port.out.PaymentIdempotencyStore;
 import com.einvoicing.payment.application.port.out.OutboxWriter;
+import com.einvoicing.payment.application.port.out.PaymentIdempotencyStore;
 import com.einvoicing.payment.application.port.out.dto.PaymentAttemptStatus;
 import com.einvoicing.payment.application.port.out.dto.PaymentProviderResult;
 import com.einvoicing.payment.domain.event.InvoiceApprovedEvent;
@@ -11,7 +11,7 @@ import com.einvoicing.payment.domain.event.PaymentSucceededEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.UUID;
 
@@ -20,36 +20,40 @@ public class ProcessApprovedInvoiceService implements ProcessApprovedInvoiceUseC
 
     public static final Logger log = LoggerFactory.getLogger(ProcessApprovedInvoiceService.class);
 
-
     private final OutboxWriter outboxWriter;
     private final ResilientPaymentGateway resilientPaymentGateway;
     private final PaymentIdempotencyStore paymentIdempotencyStore;
     private final PaymentMetrics paymentMetrics;
+    private final TransactionTemplate transactionTemplate;
 
     public ProcessApprovedInvoiceService(OutboxWriter outboxWriter,
                                          ResilientPaymentGateway resilientPaymentGateway,
                                          PaymentIdempotencyStore paymentIdempotencyStore,
-                                         PaymentMetrics paymentMetrics) {
+                                         PaymentMetrics paymentMetrics,
+                                         TransactionTemplate transactionTemplate) {
         this.outboxWriter = outboxWriter;
         this.resilientPaymentGateway = resilientPaymentGateway;
         this.paymentIdempotencyStore = paymentIdempotencyStore;
         this.paymentMetrics = paymentMetrics;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Override
-    @Transactional
     public void handle(InvoiceApprovedEvent event) {
-
         UUID invoiceId = event.getInvoiceId();
-        if (!paymentIdempotencyStore.tryBegin(invoiceId, event.getInvoiceNumber())) {
-            PaymentAttemptStatus paymentAttemptStatus = paymentIdempotencyStore.findStatus(invoiceId).orElse(null);
-            log.info("Duplicate payment skipped for invoice {} and status {}", invoiceId, paymentAttemptStatus);
-            paymentMetrics.duplicateSkipped();
-            if (paymentAttemptStatus == PaymentAttemptStatus.SUCCEEDED) {
-                outboxWriter.enqueue("payment.succeeded", PaymentSucceededEvent.of(
-                        invoiceId, event.getInvoiceNumber(), event.getTotalAmount(), getCurrency(event),
-                        paymentIdempotencyStore.findProviderReference(invoiceId).orElse("IDEMPOTENT-REPLAY")));
+
+        ClaimResult claim = transactionTemplate.execute(status -> {
+            if (paymentIdempotencyStore.tryBegin(invoiceId, event.getInvoiceNumber())) {
+                return ClaimResult.claimed();
             }
+            PaymentAttemptStatus existingStatus = paymentIdempotencyStore.findStatus(invoiceId).orElse(null);
+            return ClaimResult.duplicate(existingStatus);
+        });
+
+        if (claim == null || !claim.acquired()) {
+            log.info("Duplicate payment skipped for invoice {} and status {}",
+                    invoiceId, claim != null ? claim.existingStatus() : null);
+            paymentMetrics.duplicateSkipped();
             return;
         }
 
@@ -57,25 +61,29 @@ public class ProcessApprovedInvoiceService implements ProcessApprovedInvoiceUseC
 
         PaymentProviderResult result;
         try {
-            result = resilientPaymentGateway.charge(event.getInvoiceId(),
+            result = resilientPaymentGateway.charge(
+                    invoiceId,
                     event.getInvoiceNumber(),
                     event.getTotalAmount(),
                     getCurrency(event));
         } catch (Exception ex) {
             log.error("Payment charge failed for invoice {}", invoiceId, ex);
-            enqueueFailure(event, ex.getMessage() != null ? ex.getMessage() : "payment failed");
+            String reason = ex.getMessage() != null ? ex.getMessage() : "payment failed";
+            transactionTemplate.executeWithoutResult(status -> enqueueFailure(event, reason));
             return;
         }
 
-        if (result.isSuccess()) {
-            paymentIdempotencyStore.markSucceeded(invoiceId, result.getProviderReference());
-            paymentMetrics.success();
-            outboxWriter.enqueue("payment.succeeded", PaymentSucceededEvent.of(
-                    invoiceId, event.getInvoiceNumber(), event.getTotalAmount(), getCurrency(event),
-                    result.getProviderReference()));
-        } else {
-            enqueueFailure(event, result.getFailureReason());
-        }
+        transactionTemplate.executeWithoutResult(status -> {
+            if (result.isSuccess()) {
+                paymentIdempotencyStore.markSucceeded(invoiceId, result.getProviderReference());
+                paymentMetrics.success();
+                outboxWriter.enqueue("payment.succeeded", PaymentSucceededEvent.of(
+                        invoiceId, event.getInvoiceNumber(), event.getTotalAmount(), getCurrency(event),
+                        result.getProviderReference()));
+            } else {
+                enqueueFailure(event, result.getFailureReason());
+            }
+        });
     }
 
     private void enqueueFailure(InvoiceApprovedEvent event, String reason) {
@@ -88,5 +96,15 @@ public class ProcessApprovedInvoiceService implements ProcessApprovedInvoiceUseC
 
     private static String getCurrency(InvoiceApprovedEvent event) {
         return event.getCurrency() != null ? event.getCurrency() : "EUR";
+    }
+
+    private record ClaimResult(boolean acquired, PaymentAttemptStatus existingStatus) {
+        static ClaimResult claimed() {
+            return new ClaimResult(true, null);
+        }
+
+        static ClaimResult duplicate(PaymentAttemptStatus status) {
+            return new ClaimResult(false, status);
+        }
     }
 }
