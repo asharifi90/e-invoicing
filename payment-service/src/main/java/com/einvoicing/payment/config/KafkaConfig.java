@@ -15,6 +15,7 @@ import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
+import tools.jackson.core.JacksonException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,10 +52,17 @@ public class KafkaConfig {
     @Bean
     public DefaultErrorHandler kafkaErrorHandler(
             DeadLetterPublishingRecoverer deadLetterPublishingRecoverer) {
-        return new DefaultErrorHandler(
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
                 deadLetterPublishingRecoverer,
                 new FixedBackOff(1000L, 2L)
         );
+
+        errorHandler.addNotRetryableExceptions(
+                JacksonException.class,
+                IllegalArgumentException.class
+        );
+
+        return errorHandler;
     }
 
     @Bean

@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
@@ -21,16 +22,19 @@ public class InvoiceApprovedListener {
         this.objectMapper = objectMapper;
     }
 
-    @KafkaListener(topics = "invoice.approved", groupId = "payment-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "invoice.approved")
     public void onMessage(String message) {
+        InvoiceApprovedEvent invoiceApprovedEvent = parseEvent(message);
+        log.info("Received invoice.approved for : {}", invoiceApprovedEvent.getInvoiceNumber());
+        processApprovedInvoiceUseCase.handle(invoiceApprovedEvent);
+    }
 
+    private InvoiceApprovedEvent parseEvent(String message) {
         try {
-            InvoiceApprovedEvent invoiceApprovedEvent = objectMapper.readValue(message, InvoiceApprovedEvent.class);
-            log.info("Received invoice.approved for : {}", invoiceApprovedEvent.getInvoiceNumber());
-            processApprovedInvoiceUseCase.handle(invoiceApprovedEvent);
-        } catch (Exception e) {
-            log.error("Failed to process invoice.approved for : {} ", message, e);
-            throw new IllegalArgumentException("Invalid invoice approved message", e);
+            return objectMapper.readValue(message, InvoiceApprovedEvent.class);
+        } catch (JacksonException e) {
+            log.error("Invalid JSON payload in invoice.approved: {}", message, e);
+            throw e;
         }
     }
 }

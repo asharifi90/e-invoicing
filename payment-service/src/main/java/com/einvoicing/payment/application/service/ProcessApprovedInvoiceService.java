@@ -65,7 +65,7 @@ public class ProcessApprovedInvoiceService implements ProcessApprovedInvoiceUseC
                     invoiceId,
                     event.getInvoiceNumber(),
                     event.getTotalAmount(),
-                    getCurrency(event));
+                    getCurrency(event)).join();
         } catch (Exception ex) {
             log.error("Payment charge failed for invoice {}", invoiceId, ex);
             String reason = ex.getMessage() != null ? ex.getMessage() : "payment failed";

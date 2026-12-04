@@ -32,7 +32,7 @@ class ResilientPaymentGatewaySpringTest {
                 .thenReturn(PaymentProviderResult.success("SIM-1"));
 
         PaymentProviderResult result =
-                gateway.charge(id, "INV-1", new BigDecimal("30.00"), "EUR");
+                gateway.charge(id, "INV-1", new BigDecimal("30.00"), "EUR").join();
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getProviderReference()).isEqualTo("SIM-1");
@@ -41,12 +41,11 @@ class ResilientPaymentGatewaySpringTest {
 
     @Test
     void charge_providerThrows_triggersFallback() {
-
         when(paymentProvider.charge(any(), any(), any(), any()))
                 .thenThrow(new IllegalStateException("Simulated provider failed"));
 
         PaymentProviderResult result =
-                gateway.charge(UUID.randomUUID(), "INV-1", new BigDecimal("30.00"), "EUR");
+                gateway.charge(UUID.randomUUID(), "INV-1", new BigDecimal("30.00"), "EUR").join();
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getFailureReason()).containsIgnoringCase("unavailable");
