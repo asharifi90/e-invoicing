@@ -43,7 +43,7 @@ flowchart TD
 | **HTTP Request Idempotency** | Optional `Idempotency-Key` header on `POST /api/invoices`; duplicate keys safely return the existing invoice and current status. |
 | **Payment Fault Tolerance** | **Resilience4j** retry, circuit breaker, and fallback policies protecting against downstream provider latency or failures. |
 | **Poison Pill Isolation** | Dead-Letter Topics (`*.DLT`) configured on Kafka consumers after exhausting retries. |
-| **End-to-End Traceability** | W3C `traceparent` propagation across HTTP, Outbox rows, and Kafka headers, correlated with `X-Correlation-Id` in structured logs. |
+| **End-to-End Traceability** | correlated via shared traceId/spanId in structured logs. |
 
 Additional architecture notes: [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)
 
