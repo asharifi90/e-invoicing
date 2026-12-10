@@ -7,7 +7,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableKafka
-@EnableScheduling
 public class InvoiceServiceApplication {
 
 	public static void main(String[] args) {
