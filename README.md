@@ -161,6 +161,7 @@ The platform implements **Google's Four Golden Signals** and **end-to-end OpenTe
 ![Jaeger 4-Service Distributed Trace](docs/images/jaeger-4-services-trace.png)
 
 For the full verification checklist and `Metrics -> Traces -> Logs` incident drill steps, see the [Observability & Incident Runbook](docs/OBSERVABILITY_RUNBOOK.md).
+
 ---
 
 ## Kafka Topics
@@ -181,7 +182,7 @@ For the full verification checklist and `Metrics -> Traces -> Logs` incident dri
 mvn test
 ```
 
-GitHub Actions automatically builds and runs the test suite on every push and pull request to `main`.
+GitHub Actions automatically builds and runs the unit and Testcontainers suite on every push and pull request to main. See [Testing strategy](docs/TESTING_STRATEGY.md) for the full verification matrix mapped to failure modes.
 
 * [x] End-to-end event-driven workflow (`intake` → `validation` → `approval` → `payment`)
 * [x] Transactional Outbox, Inbox deduplication, Resilience4j, and Dead-Letter Topics
