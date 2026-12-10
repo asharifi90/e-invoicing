@@ -21,8 +21,13 @@ jobs:
           distribution: "temurin"
           cache: maven
 
-      - name: Run tests
-        run: mvn -B clean test
+      - name: Run unit and integration tests
+        run: mvn -B clean test -Dsurefire.useFile=false
+
+      - name: Print Surefire failure details
+        if: failure()
+        run: |
+          find . -path "*/target/surefire-reports/*.txt" -exec head -n 100 {} +
 
       - name: Package (optional)
         run: mvn -B package -DskipTests
