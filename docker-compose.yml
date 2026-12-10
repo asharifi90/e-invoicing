@@ -53,6 +53,7 @@ services:
     command: ["--kafka.server=kafka:29092"]
     ports:
       - "9308:9308"
+    restart: unless-stopped
     depends_on:
       - kafka
 

@@ -4,19 +4,20 @@ import com.einvoicing.payment.adapter.out.persistence.PaymentAttemptEntity;
 import com.einvoicing.payment.adapter.out.persistence.PaymentAttemptJpaRepository;
 import com.einvoicing.payment.adapter.out.persistence.repository.OutboxEventJpaRepository;
 import com.einvoicing.payment.application.port.out.dto.PaymentAttemptStatus;
-import org.apache.kafka.clients.consumer.Consumer;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.*;
+import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.MessageListenerContainer;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,7 +27,9 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +47,9 @@ class PaymentFlowIntegrationTest {
 
     static final KafkaContainer KAFKA =
             new KafkaContainer(DockerImageName.parse("apache/kafka-native:3.8.0"));
+
+    @Value("${spring.kafka.bootstrap-servers}")
+    private String bootstrapServers;
 
     static {
         POSTGRES.start();
@@ -120,5 +126,59 @@ class PaymentFlowIntegrationTest {
             assertThat(record.value()).contains(invoiceId.toString());
             assertThat(paymentAttemptRepository.count()).isEqualTo(1);
         }
+    }
+
+    @Test
+    void invalidJson_shouldRouteImmediatelyToDlt_withoutRetries() throws Exception {
+        String invalidPayload = "{invalid-json-payload";
+        String key = UUID.randomUUID().toString();
+
+        try (KafkaConsumer<String, String> dltConsumer = createDltConsumer()) {
+            dltConsumer.subscribe(Collections.singletonList("invoice.approved.DLT"));
+            dltConsumer.poll(Duration.ofMillis(200));
+
+            long startNanos = System.nanoTime();
+            kafkaTemplate.send("invoice.approved", key, invalidPayload).get();
+
+            ConsumerRecord<String, String> dltRecord = pollSingleRecord(dltConsumer, Duration.ofSeconds(5));
+            long elapsedMs = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
+
+            assertThat(dltRecord).isNotNull();
+            assertThat(dltRecord.key()).isEqualTo(key);
+            assertThat(dltRecord.value()).isEqualTo(invalidPayload);
+
+            assertThat(elapsedMs).isLessThan(1500L);
+
+            Header originalTopic = dltRecord.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_TOPIC);
+            Header exceptionMessage = dltRecord.headers().lastHeader(KafkaHeaders.DLT_EXCEPTION_MESSAGE);
+
+            assertThat(originalTopic).isNotNull();
+            assertThat(new String(originalTopic.value(), StandardCharsets.UTF_8)).isEqualTo("invoice.approved");
+            assertThat(exceptionMessage).isNotNull();
+            assertThat(new String(exceptionMessage.value(), StandardCharsets.UTF_8)).isNotBlank();
+        }
+    }
+
+    private KafkaConsumer<String, String> createDltConsumer() {
+        Map<String, Object> props = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers,
+                ConsumerConfig.GROUP_ID_CONFIG, "dlt-test-consumer-" + UUID.randomUUID(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
+                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
+                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class
+        );
+        return new KafkaConsumer<>(props);
+    }
+
+    private ConsumerRecord<String, String> pollSingleRecord(
+            KafkaConsumer<String, String> consumer, Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (System.nanoTime() < deadline) {
+            ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(200));
+            if (!records.isEmpty()) {
+                return records.iterator().next();
+            }
+        }
+        return null;
     }
 }

@@ -143,12 +143,24 @@ Authorization: Bearer <token>
 
 ---
 
-## Observability & Failure Lab
+## Observability & Resilience
 
-* **Distributed Tracing (Jaeger):** `http://localhost:16686` — inspects end-to-end spans across HTTP intake, scheduled outbox publishing, and downstream Kafka consumers. *(Tip: set `management.tracing.sampling.probability=0.1` during heavy k6 stress runs and `1.0` for local trace debugging).*
-* **Metrics & Dashboards:** Prometheus (`http://localhost:9090`) and Grafana (`http://localhost:3000`) track JVM Virtual Threads, HikariCP pool usage, HTTP latency, and outbox lag.
-* **Chaos / Failure Scenarios:** See [`docs/LAB.md`](docs/LAB.md) for simulating downstream payment failures and outbox broker outages.
+The platform implements **Google's Four Golden Signals** and **end-to-end OpenTelemetry distributed tracing** across synchronous HTTP boundaries and asynchronous PostgreSQL Transactional Outbox + Kafka pipelines.
 
+| Signal | What Is Measured | Key Prometheus Metrics |
+| :--- | :--- | :--- |
+| **Traffic** | API ingress, Kafka consumption, Outbox throughput, invoice states | `http_server_requests_seconds_count`, `spring_kafka_listener_seconds_count`, `outbox_published_total`, `invoice_status_count` |
+| **Latency** | E2E invoice duration (p95/avg), listener speed, HikariCP & gateway p95 | `invoice_e2e_duration_seconds_bucket`, `resilience4j_circuitbreaker_calls_seconds_bucket`, `hikaricp_connections_acquire_seconds_bucket` |
+| **Errors** | Dead Letter Topics (`.DLT`), Outbox failures, gateway timeouts, HTTP 5xx | `kafka_topic_partition_current_offset`, `outbox_published_failed_total`, `resilience4j_circuitbreaker_calls_seconds_count{kind="failed"}` |
+| **Saturation** | Outbox backlog, Kafka consumer lag, DB connection pool, Circuit Breaker | `outbox_unpublished`, `kafka_consumergroup_lag`, `hikaricp_connections_pending`, `resilience4j_circuitbreaker_state` |
+
+### Four Golden Signals Dashboard (Grafana)
+![Grafana Four Golden Signals Dashboard](docs/images/grafana-4-golden-signals.png)
+
+### End-to-End 4-Service Distributed Trace (Jaeger)
+![Jaeger 4-Service Distributed Trace](docs/images/jaeger-4-services-trace.png)
+
+For the full verification checklist and `Metrics -> Traces -> Logs` incident drill steps, see the [Observability & Incident Runbook](docs/observability-runbook.md).
 ---
 
 ## Kafka Topics
