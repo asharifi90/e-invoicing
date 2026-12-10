@@ -33,6 +33,7 @@ class ReceiveInvoiceIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void cleanUp() {
         outboxRepository.deleteAll();
+
     }
 
     @Test

@@ -84,7 +84,7 @@ class InvoiceStatusLifecycleIntegrationTest extends AbstractIntegrationTest {
     @Test
     void outOfOrderLateValidatedEvent_shouldNotDowngradePaidInvoice() {
         UUID invoiceId = UUID.randomUUID();
-        saveReceivedInvoice(invoiceId, "INV-OOO-001");
+        saveApprovedInvoice(invoiceId, "INV-OOO-001");
 
         kafkaTemplate.send("payment.succeeded", invoiceId.toString(),
                 """
@@ -146,6 +146,19 @@ class InvoiceStatusLifecycleIntegrationTest extends AbstractIntegrationTest {
         entity.setTotalAmount(new BigDecimal("1500.00"));
         entity.setCurrency("EUR");
         entity.setStatus("RECEIVED");
+        entity.setReceivedAt(Instant.now());
+        invoiceRepository.saveAndFlush(entity);
+    }
+
+    private void saveApprovedInvoice(UUID id, String invoiceNumber) {
+        InvoiceJpaEntity entity = new InvoiceJpaEntity();
+        entity.setId(id);
+        entity.setInvoiceNumber(invoiceNumber);
+        entity.setSellerVatNumber("BE0123456789");
+        entity.setBuyerVatNumber("BE9876543210");
+        entity.setTotalAmount(new BigDecimal("1500.00"));
+        entity.setCurrency("EUR");
+        entity.setStatus("APPROVED");
         entity.setReceivedAt(Instant.now());
         invoiceRepository.saveAndFlush(entity);
     }

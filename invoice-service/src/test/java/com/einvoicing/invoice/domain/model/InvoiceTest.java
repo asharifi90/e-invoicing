@@ -73,7 +73,6 @@ public class InvoiceTest {
         manualApprovalInvoice.markAsApproved();
         assertThat(manualApprovalInvoice.getStatus()).isEqualTo(InvoiceStatus.APPROVED);
 
-        // Auto-approval flow (< 1000 EUR) slaat WAITING_APPROVAL over
         Invoice autoApprovalInvoice = sampleInvoice();
         autoApprovalInvoice.markAsValidated();
         autoApprovalInvoice.markAsApproved();

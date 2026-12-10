@@ -6,12 +6,21 @@ import com.einvoicing.invoice.domain.model.enums.InvoiceStatus;
 import com.einvoicing.invoice.domain.model.valueObject.Money;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class InvoiceIntermediateStateTest {
+class InvoiceStateTransitionTest {
+
+    private Invoice createApprovedInvoice() {
+        Invoice invoice = Invoice.create("INV-123", "INV-2026-001", "INV-VAT",
+                List.of(new InvoiceLine("Service", 1, Money.eur(new BigDecimal("100.00")))));
+        invoice.markAsValidated();
+        invoice.markAsApproved();
+        return invoice;
+    }
 
     @Test
     void manualApprovalFlow_transitionsThroughAllIntermediateStates() {
@@ -48,7 +57,6 @@ class InvoiceIntermediateStateTest {
         invoice.markAsApproved();
         invoice.markPaid("prov-1");
 
-        // Vertraagde events van eerdere topics mogen status PAID niet overschrijven
         invoice.markAsValidated();
         invoice.markAsWaitingApproval();
         invoice.markAsApproved();
@@ -62,6 +70,25 @@ class InvoiceIntermediateStateTest {
         invoice.markAsRejected("Invalid VAT");
 
         assertThatThrownBy(invoice::markAsApproved)
+                .isInstanceOf(InvalidInvoiceStateException.class);
+    }
+
+    @Test
+    void markPaymentFailed_whenAlreadyPaid_shouldIgnoreAndKeepPaid() {
+        Invoice invoice = createApprovedInvoice();
+        invoice.markPaid("prov-1");
+
+        invoice.markPaymentFailed("Late timeout event");
+
+        assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.PAID);
+    }
+
+    @Test
+    void markPaid_fromReceived_shouldThrowInvalidInvoiceStateException() {
+        Invoice invoice = Invoice.create("INV-123", "INV-2026-001", "INV-VAT",
+                List.of(new InvoiceLine("Service", 1, Money.eur(new BigDecimal("100.00")))));
+
+        assertThatThrownBy(() -> invoice.markPaid("prov-1"))
                 .isInstanceOf(InvalidInvoiceStateException.class);
     }
 

@@ -123,6 +123,10 @@ public class Invoice {
         if (this.status == InvoiceStatus.REJECTED) {
             throw new InvalidInvoiceStateException("Cannot mark PAID for a REJECTED invoice");
         }
+        if (this.status == InvoiceStatus.RECEIVED) {
+            throw new InvalidInvoiceStateException("Cannot mark PAID for a RECEIVED invoice");
+        }
+
         this.status = InvoiceStatus.PAID;
         this.rejectionReason = null;
     }

@@ -160,7 +160,7 @@ The platform implements **Google's Four Golden Signals** and **end-to-end OpenTe
 ### End-to-End 4-Service Distributed Trace (Jaeger)
 ![Jaeger 4-Service Distributed Trace](docs/images/jaeger-4-services-trace.png)
 
-For the full verification checklist and `Metrics -> Traces -> Logs` incident drill steps, see the [Observability & Incident Runbook](docs/observability-runbook.md).
+For the full verification checklist and `Metrics -> Traces -> Logs` incident drill steps, see the [Observability & Incident Runbook](docs/OBSERVABILITY_RUNBOOK.md).
 ---
 
 ## Kafka Topics
