@@ -24,7 +24,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -105,7 +105,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "exemplar": false,
@@ -123,7 +123,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -204,7 +204,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum(rate(hikaricp_connections_acquire_seconds_bucket{application=\"invoice-service\"}[5m])) by (le))",
@@ -221,7 +221,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -327,7 +327,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum(rate(invoice_e2e_duration_seconds_bucket{application=\"invoice-service\"}[5m])) by (le))",
@@ -344,7 +344,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -425,7 +425,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum(rate(outbox_batch_duration_seconds_bucket{application=\"invoice-service\"}[5m])) by (le))",
@@ -442,7 +442,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -522,7 +522,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "rate(outbox_published_total{application=\"invoice-service\"}[1m])",
@@ -539,7 +539,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -619,7 +619,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "rate(outbox_published_failed_total{application=\"invoice-service\"}[1m])",
@@ -636,7 +636,7 @@
       "datasource": {
         "default": true,
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -689,7 +689,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "outbox_unpublished{application=\"invoice-service\"}",

@@ -36,7 +36,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -120,7 +120,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (uri) (rate(http_server_requests_seconds_count{application=\"invoice-service\", method=\"POST\"}[1m]))",
@@ -135,7 +135,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -219,7 +219,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (rate(spring_kafka_listener_seconds_count[1m]))",
@@ -234,7 +234,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -318,7 +318,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (rate(outbox_published_total[1m]))",
@@ -333,7 +333,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -462,7 +462,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (status) (invoice_status_count{application=\"invoice-service\"})",
@@ -490,7 +490,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -574,7 +574,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "exemplar": true,
@@ -586,7 +586,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "exemplar": false,
@@ -602,7 +602,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -686,7 +686,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (application, le) (rate(spring_kafka_listener_seconds_bucket[5m])))",
@@ -701,7 +701,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -785,7 +785,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (application, le) (rate(outbox_batch_duration_seconds_bucket[5m])))",
@@ -800,7 +800,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -909,7 +909,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (application, le) (rate(hikaricp_connections_acquire_seconds_bucket[5m])))",
@@ -920,7 +920,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (kind, le) (rate(resilience4j_circuitbreaker_calls_seconds_bucket{application=\"payment-service\", name=\"paymentProvider\"}[5m])))",
@@ -948,7 +948,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1031,7 +1031,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (topic) (kafka_topic_partition_current_offset{topic=~\".*\\\\.DLT\"})",
@@ -1046,7 +1046,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1130,7 +1130,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (rate(outbox_published_failed_total[1m]))",
@@ -1145,7 +1145,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1229,7 +1229,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (kind) (rate(resilience4j_circuitbreaker_calls_seconds_count{application=\"payment-service\", name=\"paymentProvider\", kind!=\"successful\"}[1m]))",
@@ -1244,7 +1244,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1328,7 +1328,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application, status) (rate(http_server_requests_seconds_count{status=~\"5..\"}[1m]))",
@@ -1356,7 +1356,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1414,7 +1414,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum(outbox_unpublished)",
@@ -1429,7 +1429,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1487,7 +1487,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum(kafka_consumergroup_lag{topic!~\".*\\\\.DLT\"})",
@@ -1502,7 +1502,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1556,7 +1556,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum(hikaricp_connections_pending)",
@@ -1571,7 +1571,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1645,7 +1645,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "max(resilience4j_circuitbreaker_state{application=\"payment-service\", name=\"paymentProvider\"})",
@@ -1660,7 +1660,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1744,7 +1744,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (outbox_unpublished)",
@@ -1759,7 +1759,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1843,7 +1843,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag{topic!~\".*\\\\.DLT\"})",
@@ -1858,7 +1858,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "dg3maifgap534a"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -1942,7 +1942,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (hikaricp_connections_active)",
@@ -1953,7 +1953,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "dg3maifgap534a"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (application) (hikaricp_connections_pending)",
