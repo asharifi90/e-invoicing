@@ -4,7 +4,7 @@ Event-driven, multi-module backend for processing European-style SME e-invoices 
 
 **End-to-End Flow:** `receive` → `validate` → `approve` → `pay` → `update status`
 
-Designed with **Hexagonal Architecture (Ports & Adapters)** to keep core domain logic strictly decoupled from web, persistence, and messaging infrastructure. Local runtime uses Docker Compose; Azure Bicep templates under `infra/azure/` provide a cloud deployment target.
+Designed with **Hexagonal Architecture (Ports & Adapters)** to keep core domain logic strictly decoupled from web, persistence, and messaging infrastructure. Local runtime supports **Docker Compose** as well as **Kubernetes / Red Hat OpenShift** via a custom **Helm chart** (`helm/einvoicing/`); Azure Bicep templates under `infra/azure/` provide a cloud deployment target.
 
 ---
 
@@ -43,7 +43,7 @@ flowchart TD
 | **HTTP Request Idempotency** | Optional `Idempotency-Key` header on `POST /api/invoices`; duplicate keys safely return the existing invoice and current status. |
 | **Payment Fault Tolerance** | **Resilience4j** retry, circuit breaker, and fallback policies protecting against downstream provider latency or failures. |
 | **Poison Pill Isolation** | Dead-Letter Topics (`*.DLT`) configured on Kafka consumers after exhausting retries. |
-| **End-to-End Traceability** | correlated via shared traceId/spanId in structured logs. |
+| **End-to-End Traceability** | Correlated via shared traceId/spanId in structured logs. |
 
 Additional architecture notes: [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)
 
@@ -75,11 +75,12 @@ To prevent the Transactional Outbox from becoming an asynchronous bottleneck und
 | **Messaging & Resilience** | Apache Kafka, Transactional Outbox/Inbox, Resilience4j |
 | **Observability** | OpenTelemetry, Jaeger (Distributed Tracing), Micrometer, Prometheus, Grafana |
 | **Security & API** | Spring Security, Stateless JWT, OpenAPI / Swagger UI |
-| **Testing & DevOps** | JUnit 5, Testcontainers / Integration Tests, k6, Docker Compose, GitHub Actions, Azure Bicep |
+| **Container & Cloud** | Docker (Multi-stage non-root), Kubernetes, Red Hat OpenShift, Helm, Kind, Azure Bicep |
+| **Testing & CI** | JUnit 5, Testcontainers / Integration Tests, k6, Docker Compose, GitHub Actions |
 
 ---
 
-## Quick Start
+## Quick Start (Docker Compose)
 
 ### 1. Start Infrastructure
 
@@ -143,6 +144,41 @@ Authorization: Bearer <token>
 
 ---
 
+## Kubernetes & OpenShift Deployment (Helm)
+
+In addition to `docker-compose`, the platform provides a production-oriented **Helm chart** (`helm/einvoicing`) designed for **Kubernetes** and **Red Hat OpenShift**:
+
+- **Non-Root & OpenShift Ready:** Multi-stage Dockerfiles run as non-root (`USER 1001`) with group `0` permissions (`chmod -R g=u`) and `runAsNonRoot: true`, supporting OpenShift arbitrary UID assignment.
+- **Health Probes:** Spring Boot Actuator `/actuator/health/liveness` and `/actuator/health/readiness` probes manage container restarts and zero-downtime rolling updates.
+- **Externalized Configuration & Secret Hygiene:** Runtime settings are injected via `ConfigMap` (`einvoicing-config`) and `Secret` (`einvoicing-secret`), keeping credentials out of Git via untracked `values-local.yaml` overrides or `--set` flags.
+- **Self-Contained Local Cluster:** Deploys PostgreSQL 16 (initializing both `e_invoice` and `payment` databases) and KRaft Apache Kafka alongside the 4 microservices.
+
+### Quick Start on Kind
+
+```bash
+# 1. Create Kind cluster and load locally built images
+kind create cluster --name einvoicing
+for svc in invoice-service validation-invoice approval-service payment-service; do
+  docker build -t einvoicing/$svc:0.1.0 -f $svc/Dockerfile .
+  kind load docker-image einvoicing/$svc:0.1.0 --name einvoicing
+done
+
+# 2. Install release (injecting secrets at deploy time)
+helm upgrade --install einvoicing helm/einvoicing \
+  --set secrets.dbPassword="invoicePassword" \
+  --set secrets.jwtSecret="JwtSecretForDemoSpringSecurityIsLongEnough!"
+
+# 3. Verify all pods are Running and forward port 8080
+kubectl get pods
+kubectl port-forward svc/invoice-service 8080:8080
+```
+
+See [Kubernetes & OpenShift Deployment Guide](docs/KUBERNETES_DEPLOYMENT.md) for the full deployment walkthrough, secret management setup, and end-to-end Kafka saga verification.
+
+![Kubernetes Pods Running](docs/images/kubernetes-pods-running.png)
+
+---
+
 ## Observability & Resilience
 
 The platform implements **Google's Four Golden Signals** and **end-to-end OpenTelemetry distributed tracing** across synchronous HTTP boundaries and asynchronous PostgreSQL Transactional Outbox + Kafka pipelines.
@@ -188,6 +224,7 @@ GitHub Actions automatically builds and runs the unit and Testcontainers suite o
 * [x] Transactional Outbox, Inbox deduplication, Resilience4j, and Dead-Letter Topics
 * [x] Distributed tracing (OpenTelemetry + Jaeger) and Prometheus/Grafana metrics
 * [x] k6 load testing & concurrency tuning (`TransactionTemplate`, Virtual Threads, JDBC batching)
+* [x] Multi-stage non-root Docker images & Helm chart for Kubernetes / OpenShift (`helm/einvoicing/`)
 * [x] Azure Bicep deployment target (`infra/azure/`)
 * [ ] Multi-instance outbox locking (`FOR UPDATE SKIP LOCKED`) for horizontal pod scaling
 * [ ] Inbox deduplication expansion to `validation-invoice` and `approval-service`

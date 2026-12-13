@@ -1,0 +1,6 @@
+apiVersion: v2
+name: einvoicing
+description: Event-driven e-invoicing microservices platform (Java 21, Spring Boot, Kafka, PostgreSQL)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,72 @@
+infra:
+  enabled: true
+
+tracing:
+  enabled: "false"
+
+# Pass sensitive values via an untracked values-local.yaml file or --set flags
+secrets:
+  dbUsername: "invoiceUser"
+  dbPassword: ""
+  jwtSecret: ""
+
+services:
+  invoice-service:
+    image: einvoicing/invoice-service
+    tag: "0.1.0"
+    replicas: 1
+    port: 8080
+    dbName: "e_invoice"
+    hasJwtSecret: true
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "384Mi"
+      limits:
+        cpu: "1000m"
+        memory: "640Mi"
+
+  validation-invoice:
+    image: einvoicing/validation-invoice
+    tag: "0.1.0"
+    replicas: 1
+    port: 8081
+    dbName: ""
+    hasJwtSecret: false
+    resources:
+      requests:
+        cpu: "150m"
+        memory: "256Mi"
+      limits:
+        cpu: "750m"
+        memory: "512Mi"
+
+  approval-service:
+    image: einvoicing/approval-service
+    tag: "0.1.0"
+    replicas: 1
+    port: 8082
+    dbName: ""
+    hasJwtSecret: false
+    resources:
+      requests:
+        cpu: "150m"
+        memory: "256Mi"
+      limits:
+        cpu: "750m"
+        memory: "512Mi"
+
+  payment-service:
+    image: einvoicing/payment-service
+    tag: "0.1.0"
+    replicas: 1
+    port: 8083
+    dbName: "payment"
+    hasJwtSecret: false
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "384Mi"
+      limits:
+        cpu: "1000m"
+        memory: "640Mi"

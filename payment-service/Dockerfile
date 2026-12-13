@@ -1,15 +1,14 @@
-# ----- build -----
-FROM maven:3.9-eclipse-temurin-21 AS build
+# ----- Build Stage -----
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
 WORKDIR /workspace
 
 COPY pom.xml .
 COPY payment-service/pom.xml payment-service/
-
 COPY invoice-service/pom.xml invoice-service/
 COPY validation-invoice/pom.xml validation-invoice/
 COPY approval-service/pom.xml approval-service/
 
-RUN mvn -pl payment-service -am dependency:go-offline -B || true
+RUN mvn -pl payment-service -am dependency:go-offline -B
 
 COPY payment-service payment-service
 COPY invoice-service invoice-service
@@ -18,15 +17,14 @@ COPY approval-service approval-service
 
 RUN mvn -pl payment-service -am package -DskipTests -B
 
-# ----- run -----
+# ----- Runtime Stage (OpenShift & K8s Non-Root Ready) -----
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S app && adduser -S app -G app
-USER app
+RUN addgroup -g 1001 -S app && adduser -u 1001 -S app -G app
+COPY --from=build --chown=1001:0 /workspace/payment-service/target/*.jar app.jar
+RUN chmod -R g=u /app
 
-COPY --from=build /workspace/payment-service/target/*.jar app.jar
-
+USER 1001
 EXPOSE 8083
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

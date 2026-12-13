@@ -31,3 +31,4 @@ build/
 
 ### VS Code ###
 .vscode/
+helm/einvoicing/values-local.yaml
