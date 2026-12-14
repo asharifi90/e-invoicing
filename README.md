@@ -173,7 +173,7 @@ kubectl get pods
 kubectl port-forward svc/invoice-service 8080:8080
 ```
 
-See [Kubernetes & OpenShift Deployment Guide](docs/KUBERNETES_DEPLOYMENT.md) for the full deployment walkthrough, secret management setup, and end-to-end Kafka saga verification.
+See [Kubernetes & OpenShift Deployment Guide](docs/kubernetes_openshift_deployment_guide.md) for the full deployment walkthrough, secret management setup, and end-to-end Kafka saga verification.
 
 ![Kubernetes Pods Running](docs/images/kubernetes-pods-running.png)
 
